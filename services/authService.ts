@@ -1,87 +1,54 @@
 import { User } from "../types";
 
-const STORAGE_KEY = "lingxiu_users";
 const SESSION_KEY = "lingxiu_session";
-
-// Helper for SHA-256 Hashing with HTTP Fallback
-const hashPassword = async (password: string): Promise<string> => {
-  // Check if running in a secure context (HTTPS/localhost)
-  if (window.crypto && window.crypto.subtle) {
-    try {
-      const msgBuffer = new TextEncoder().encode(password);
-      const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-    } catch (e) {
-      console.warn("Crypto API failed, falling back to insecure hash for demo.");
-    }
-  }
-  
-  // Fallback for HTTP environments (Simulated Hash for Demo)
-  // NOTE: This is for demonstration purposes on non-SSL servers.
-  return btoa(password).split('').reverse().join(''); 
-};
-
-// Initialize with default admin if empty
-const initUsers = async () => {
-  const existing = localStorage.getItem(STORAGE_KEY);
-  if (!existing) {
-    const hashedPassword = await hashPassword("admin123");
-    const defaultAdmin = {
-      id: "usr_admin",
-      username: "admin",
-      password: hashedPassword, 
-      role: "admin",
-      email: "admin@lingxiu.finance",
-      created_at: new Date().toISOString()
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([defaultAdmin]));
-  }
-};
+const API_BASE_URL = "http://localhost:3001/api";
 
 export const loginUser = async (username: string, password: string): Promise<User | null> => {
-  await initUsers();
-  await new Promise(r => setTimeout(r, 800)); // Sim delay
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ username, password })
+    });
 
-  const inputHash = await hashPassword(password);
-  const users = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  
-  const user = users.find((u: any) => u.username === username && u.password === inputHash);
+    if (!response.ok) {
+      return null;
+    }
 
-  if (user) {
-    const { password, ...safeUser } = user;
-    localStorage.setItem(SESSION_KEY, JSON.stringify(safeUser));
-    return safeUser as User;
+    const data = await response.json();
+    if (data.token) {
+      localStorage.setItem("lingxiu_token", data.token);
+    }
+    localStorage.setItem(SESSION_KEY, JSON.stringify(data.user));
+    return data.user as User;
+  } catch (error) {
+    console.error("Login error:", error);
+    return null;
   }
-  return null;
 };
 
 export const registerUser = async (username: string, password: string, email: string): Promise<boolean> => {
-  await initUsers();
-  await new Promise(r => setTimeout(r, 800));
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/register`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ username, password, email })
+    });
 
-  const users = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  if (users.find((u: any) => u.username === username)) {
+    return response.ok;
+  } catch (error) {
+    console.error("Registration error:", error);
     return false;
   }
-
-  const hashedPassword = await hashPassword(password);
-  const newUser = {
-    id: `usr_${Date.now()}`,
-    username,
-    password: hashedPassword,
-    email,
-    role: "user",
-    created_at: new Date().toISOString()
-  };
-
-  users.push(newUser);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
-  return true;
 };
 
 export const logoutUser = () => {
   localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem("lingxiu_token");
 };
 
 export const getCurrentUser = (): User | null => {
@@ -89,13 +56,39 @@ export const getCurrentUser = (): User | null => {
   return session ? JSON.parse(session) : null;
 };
 
-export const getAllUsers = (): User[] => {
-  const users = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  return users.map(({ password, ...u }: any) => u);
+export const getAllUsers = async (): Promise<User[]> => {
+  try {
+    const token = localStorage.getItem("lingxiu_token");
+    const response = await fetch(`${API_BASE_URL}/auth/users`, {
+      headers: {
+        "x-auth-token": token || ""
+      }
+    });
+
+    if (!response.ok) {
+      return [];
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Get users error:", error);
+    return [];
+  }
 };
 
-export const deleteUser = (id: string) => {
-  const users = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  const newUsers = users.filter((u: any) => u.id !== id);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(newUsers));
+export const deleteUser = async (id: string): Promise<boolean> => {
+  try {
+    const token = localStorage.getItem("lingxiu_token");
+    const response = await fetch(`${API_BASE_URL}/auth/users/${id}`, {
+      method: "DELETE",
+      headers: {
+        "x-auth-token": token || ""
+      }
+    });
+
+    return response.ok;
+  } catch (error) {
+    console.error("Delete user error:", error);
+    return false;
+  }
 };
