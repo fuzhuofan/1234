@@ -1,23 +1,124 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>灵嗅金融舆情监测系统 - Lingxiu Financial Sentiment Monitor</title>
-    <!-- Tailwind CDN for styling (Kept for simplicity without full PostCSS setup) -->
+    <title>灵嗅 - 企业风险画像与决策辅助系统 (Risk Persona System)</title>
+    <!-- Tailwind CSS (Script for runtime) -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- BootCDN for FontAwesome (Fast in China) -->
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <style>
+      :root {
+        /* Professional Dark Theme (Default) */
+        --color-bg-base: #1E2A3A;
+        --color-bg-surface: #253241;
+        --color-bg-elevated: #2C3A4B;
+        
+        --color-text-main: #FFFFFF;
+        --color-text-body: #E2E8F0;
+        --color-text-muted: #A0AEC0;
+        --color-text-disabled: #4A5568;
+
+        --color-primary: #3474DB;
+        --color-primary-hover: #2c63ba;
+        --color-success: #48BB78;
+        --color-warning: #ED8936;
+        --color-danger: #F56565;
+        
+        --color-border: #4A5568;
+        --color-input: #2C3A4B;
+      }
+
+      [data-theme='light'] {
+        /* Light Theme Fallback */
+        --color-bg-base: #F1F5F9;
+        --color-bg-surface: #FFFFFF;
+        --color-bg-elevated: #F8FAFC;
+
+        --color-text-main: #2D3748;
+        --color-text-body: #4A5568;
+        --color-text-muted: #718096;
+        --color-text-disabled: #CBD5E1;
+
+        --color-primary: #2A5CAA;
+        --color-primary-hover: #1e4585;
+        --color-success: #38A169;
+        --color-warning: #DD6B20;
+        --color-danger: #E53E3E;
+
+        --color-border: #E2E8F0;
+        --color-input: #F7FAFC;
+      }
+
+      body {
+        background-color: var(--color-bg-base);
+        color: var(--color-text-body);
+        transition: background-color 0.3s, color 0.3s;
+      }
+      
+      div, nav, button, input, textarea, table, th, td {
+        transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+      }
+
+      /* Markdown Styles */
+      .markdown-body {
+        font-family: var(--font-sans);
+        line-height: 1.6;
+      }
+      .markdown-body p { margin-bottom: 0.5em; }
+      .markdown-body p:last-child { margin-bottom: 0; }
+      .markdown-body strong { font-weight: 600; color: var(--color-text-main); }
+      .markdown-body ul { list-style-type: disc; padding-left: 1.5em; margin-bottom: 0.5em; }
+      .markdown-body ol { list-style-type: decimal; padding-left: 1.5em; margin-bottom: 0.5em; }
+      .markdown-body li { margin-bottom: 0.25em; }
+      .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+        font-weight: 600;
+        color: var(--color-text-main);
+        margin-top: 1em;
+        margin-bottom: 0.5em;
+      }
+      .markdown-body h1 { font-size: 1.5em; }
+      .markdown-body h2 { font-size: 1.25em; }
+      .markdown-body h3 { font-size: 1.1em; }
+      .markdown-body a { color: var(--color-primary); text-decoration: underline; }
+      .markdown-body code {
+        background-color: var(--color-bg-elevated);
+        padding: 0.2em 0.4em;
+        border-radius: 3px;
+        font-family: monospace;
+        font-size: 0.9em;
+      }
+      .markdown-body pre {
+        background-color: var(--color-bg-elevated);
+        padding: 1em;
+        border-radius: 6px;
+        overflow-x: auto;
+        margin-bottom: 1em;
+      }
+      .markdown-body pre code {
+        background-color: transparent;
+        padding: 0;
+      }
+    </style>
     <script>
       tailwind.config = {
         theme: {
           extend: {
             colors: {
-              primary: '#1e3a8a', // Dark Blue
-              secondary: '#3b82f6', // Blue
-              risk: '#ef4444', // Red
-              safe: '#10b981', // Green
-              warning: '#f59e0b', // Amber
-              surface: '#f3f4f6',
+              base: 'var(--color-bg-base)',
+              surface: 'var(--color-bg-surface)',
+              elevated: 'var(--color-bg-elevated)',
+              main: 'var(--color-text-main)',
+              body: 'var(--color-text-body)',
+              muted: 'var(--color-text-muted)',
+              primary: 'var(--color-primary)',
+              'primary-hover': 'var(--color-primary-hover)',
+              success: 'var(--color-success)',
+              warning: 'var(--color-warning)',
+              danger: 'var(--color-danger)',
+              border: 'var(--color-border)',
+              input: 'var(--color-input)',
             },
             fontFamily: {
               sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
@@ -26,21 +127,20 @@
         }
       }
     </script>
-  <script type="importmap">
+<script type="importmap">
 {
   "imports": {
-    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.30.0",
-    "react/": "https://aistudiocdn.com/react@^19.2.0/",
-    "react": "https://aistudiocdn.com/react@^19.2.0",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "recharts": "https://aistudiocdn.com/recharts@^3.5.1",
+    "vite": "https://aistudiocdn.com/vite@^7.2.6",
     "@vitejs/plugin-react": "https://aistudiocdn.com/@vitejs/plugin-react@^5.1.1",
-    "vite": "https://aistudiocdn.com/vite@^7.2.4",
-    "recharts": "https://aistudiocdn.com/recharts@^3.5.0"
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.1/",
+    "react/": "https://aistudiocdn.com/react@^19.2.1/",
+    "react": "https://aistudiocdn.com/react@^19.2.1"
   }
 }
 </script>
 </head>
-  <body class="bg-gray-50 text-slate-800 antialiased">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
   </body>

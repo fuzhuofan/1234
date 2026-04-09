@@ -1,0 +1,71 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: enterprises
+    // Document ID: {enterpriseId}
+    // Fields:
+    //   - id: string (required)
+    //   - name: string (required)
+    //   - industry: string (required)
+    //   - riskScore: number (required, 0-100)
+    //   - riskLevel: string (required, 'High', 'Medium', 'Low')
+    //   - riskTrend: string (required, 'Rising', 'Stable', 'Declining')
+    //   - creditRisk: number (required, 0-100)
+    //   - marketRisk: number (required, 0-100)
+    //   - operationalRisk: number (required, 0-100)
+    //   - complianceRisk: number (required, 0-100)
+    //   - employeeCount: number (optional)
+    //   - revenue: number (optional)
+    //   - profit: number (optional)
+    //   - assets: number (optional)
+    //   - liabilities: number (optional)
+    //   - alertCount: number (optional)
+    //   - newsCount: number (optional)
+    //   - lastUpdate: string (optional)
+    //   - source: string (optional)
+    //   - status: string (optional, 'active', 'inactive')
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidEnterprise(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             data.industry is string && data.industry.size() > 0 && data.industry.size() < 100 &&
+             data.riskScore is number && data.riskScore >= 0 && data.riskScore <= 100 &&
+             data.riskLevel in ['High', 'Medium', 'Low'] &&
+             data.riskTrend in ['Rising', 'Stable', 'Declining'] &&
+             data.creditRisk is number && data.creditRisk >= 0 && data.creditRisk <= 100 &&
+             data.marketRisk is number && data.marketRisk >= 0 && data.marketRisk <= 100 &&
+             data.operationalRisk is number && data.operationalRisk >= 0 && data.operationalRisk <= 100 &&
+             data.complianceRisk is number && data.complianceRisk >= 0 && data.complianceRisk <= 100;
+    }
+
+    match /enterprises/{enterpriseId} {
+      // Allow read for all authenticated users (analysts, admins)
+      allow read: if isAuthenticated();
+      
+      // Allow create and update if authenticated and data is valid
+      allow create: if isAuthenticated() && 
+                    hasRequiredFields(['id', 'name', 'industry', 'riskScore', 'riskLevel', 'riskTrend', 'creditRisk', 'marketRisk', 'operationalRisk', 'complianceRisk']) &&
+                    isValidEnterprise(request.resource.data);
+                    
+      allow update: if isAuthenticated() && 
+                    isValidEnterprise(request.resource.data);
+                    
+      allow delete: if isAuthenticated(); // Allow admins/users to clear data
+    }
+  }
+}

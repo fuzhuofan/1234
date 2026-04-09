@@ -1,5 +1,5 @@
 {
-  "name": "灵嗅金融舆情监测系统",
-  "description": "A financial sentiment monitoring and risk control SaaS platform for small and medium-sized banks, featuring AI-driven analysis and real-time alerts.",
+  "name": "灵嗅 - 企业风险画像与决策辅助系统",
+  "description": "基于 AI 大模型的主体风险画像构建、信贷决策辅助与全生命周期风险监测平台。",
   "requestFramePermissions": []
 }

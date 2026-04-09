@@ -1,0 +1,38 @@
+{
+  "entities": {
+    "EnterpriseData": {
+      "title": "EnterpriseData",
+      "description": "Enterprise risk profile data",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the enterprise" },
+        "name": { "type": "string", "description": "Name of the enterprise" },
+        "industry": { "type": "string", "description": "Industry sector" },
+        "riskScore": { "type": "number", "description": "Overall risk score (0-100)" },
+        "riskLevel": { "type": "string", "enum": ["High", "Medium", "Low"], "description": "Risk level category" },
+        "riskTrend": { "type": "string", "enum": ["Rising", "Stable", "Declining"], "description": "Trend of the risk score" },
+        "creditRisk": { "type": "number", "description": "Credit risk component (0-100)" },
+        "marketRisk": { "type": "number", "description": "Market risk component (0-100)" },
+        "operationalRisk": { "type": "number", "description": "Operational risk component (0-100)" },
+        "complianceRisk": { "type": "number", "description": "Compliance risk component (0-100)" },
+        "employeeCount": { "type": "number", "description": "Number of employees" },
+        "revenue": { "type": "number", "description": "Annual revenue" },
+        "profit": { "type": "number", "description": "Annual profit" },
+        "assets": { "type": "number", "description": "Total assets" },
+        "liabilities": { "type": "number", "description": "Total liabilities" },
+        "alertCount": { "type": "number", "description": "Number of active alerts" },
+        "newsCount": { "type": "number", "description": "Number of related news articles" },
+        "lastUpdate": { "type": "string", "format": "date-time", "description": "Last update timestamp" },
+        "source": { "type": "string", "description": "Data source" },
+        "status": { "type": "string", "enum": ["active", "inactive"], "description": "Status of the enterprise record" }
+      },
+      "required": ["id", "name", "industry", "riskScore", "riskLevel", "riskTrend", "creditRisk", "marketRisk", "operationalRisk", "complianceRisk"]
+    }
+  },
+  "firestore": {
+    "/enterprises/{enterpriseId}": {
+      "schema": { "$ref": "#/entities/EnterpriseData" },
+      "description": "Collection of enterprise risk profiles"
+    }
+  }
+}
